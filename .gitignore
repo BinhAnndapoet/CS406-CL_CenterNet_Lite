@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.idea/
+.vscode/
+data/raw/
+data/processed/
+checkpoints/*.pt
+checkpoints/*.pth
+results/**
+!results/.gitkeep
+*.log
+
