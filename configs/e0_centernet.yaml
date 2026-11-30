@@ -5,7 +5,7 @@ output_dir: results/e0_centernet
 
 data:
   annotations: data/splits.csv
-  images_dir: data/raw/stage_2_train_images
+  images_dir: data/Training/Images
   train_split: train
   val_split: val
   test_split: test

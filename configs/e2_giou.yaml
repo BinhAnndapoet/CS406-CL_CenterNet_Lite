@@ -2,7 +2,7 @@ project: cl-centernet-lite
 experiment: e2_giou
 seed: 42
 output_dir: results/e2_giou
-data: {annotations: data/splits.csv, images_dir: data/raw/stage_2_train_images, train_split: train, val_split: val, test_split: test, num_workers: 4}
+data: {annotations: data/splits.csv, images_dir: data/Training/Images, train_split: train, val_split: val, test_split: test, num_workers: 4}
 model: {pretrained: false, load_external_weights: false, input_channels: 1, backbone_channels: [24, 32, 64, 128, 192], blocks_per_stage: 2, fpn_channels: 96, detection_stride: 4, head_channels: 64, num_classes: 1}
 image:
   size: 384

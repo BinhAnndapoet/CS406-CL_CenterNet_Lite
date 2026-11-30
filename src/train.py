@@ -12,7 +12,7 @@ from torch.utils.data import DataLoader
 from tqdm import tqdm
 
 from .dataset import RSNADetectionDataset, assert_disjoint_patients, detection_collate, load_records
-from .evaluate import run_inference
+from .evaluate import prediction_rows, run_inference
 from .losses import CenterNetLoss
 from .metrics import compute_metrics
 from .models import build_model
@@ -150,6 +150,10 @@ def main() -> None:
     batch_size = int(config["training"].get("batch_size", 8))
     train_loader = build_loader(train_dataset, batch_size, True, workers)
     val_loader = build_loader(val_dataset, batch_size, False, workers)
+    test_loader = None
+    if test_records:
+        test_dataset = RSNADetectionDataset(test_records, config["image"], normalization, training=False)
+        test_loader = build_loader(test_dataset, batch_size, False, workers)
 
     model = build_model(config["model"]).to(device)
     print(f"Trainable parameters: {count_parameters(model):,}")
@@ -244,6 +248,36 @@ def main() -> None:
     }
     if device.type == "cuda":
         summary["peak_gpu_memory_mb"] = torch.cuda.max_memory_allocated(device) / (1024**2)
+
+    if test_loader is not None:
+        best_checkpoint_path = output_dir / "best.pt"
+        if not best_checkpoint_path.is_file():
+            raise FileNotFoundError(f"Best checkpoint was not created: {best_checkpoint_path}")
+        best_checkpoint = torch.load(best_checkpoint_path, map_location="cpu", weights_only=False)
+        model.load_state_dict(best_checkpoint["model"])
+        model.to(device)
+        test_predictions, test_targets = run_inference(model, test_loader, device, config)
+        test_threshold = float(best_checkpoint.get("score_threshold", score_threshold))
+        test_metrics = compute_metrics(
+            test_predictions,
+            test_targets,
+            evaluation["rsna_iou_thresholds"],
+            evaluation["ap_iou_thresholds"],
+            test_threshold,
+        )
+        test_output_dir = output_dir / "evaluation_test"
+        test_output_dir.mkdir(parents=True, exist_ok=True)
+        save_json(test_metrics, test_output_dir / "metrics.json")
+        columns = ["image_id", "x1", "y1", "x2", "y2", "score"]
+        pd.DataFrame(prediction_rows(test_predictions, test_targets), columns=columns).to_csv(
+            test_output_dir / "predictions.csv", index=False
+        )
+        summary["test_metrics"] = test_metrics
+        print("Test metrics (best validation checkpoint):")
+        print(json.dumps(test_metrics, indent=2))
+    else:
+        print("No test records found; skipping test evaluation.")
+
     save_json(summary, output_dir / "training_summary.json")
     print(json.dumps(summary, indent=2))
 
