@@ -46,7 +46,7 @@ def main() -> None:
             path = Path(explicit)
             if not path.is_absolute():
                 path = Path(args.images_dir) / path
-            image_path = str(path.resolve())
+            image_path = str(path.resolve()) if path.is_file() else image_index.get(str(image_id), "")
         else:
             image_path = image_index.get(str(image_id), "")
         record = {

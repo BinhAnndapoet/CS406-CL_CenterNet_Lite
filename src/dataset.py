@@ -106,7 +106,9 @@ def load_records(
             explicit_path = Path(explicit)
             if not explicit_path.is_absolute():
                 explicit_path = Path(images_dir) / explicit_path
-            image_path = str(explicit_path.resolve())
+            # Annotation files may contain paths from another machine (for
+            # example Kaggle). Prefer that path only when it exists locally.
+            image_path = str(explicit_path.resolve()) if explicit_path.is_file() else image_index.get(str(image_id), "")
         else:
             image_path = image_index.get(str(image_id), "")
         if not image_path or not Path(image_path).exists():
