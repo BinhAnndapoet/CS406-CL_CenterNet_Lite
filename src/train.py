@@ -57,6 +57,9 @@ def train_epoch(model, loader, optimizer, scaler, criterion, encoder, device, am
         with torch.autocast(device_type=device.type, enabled=amp_enabled):
             outputs = model(images)
             losses = criterion(outputs, encoded)
+        if not torch.isfinite(losses["loss"]):
+            details = {key: float(value.detach().float().cpu()) for key, value in losses.items()}
+            raise FloatingPointError(f"Non-finite training loss at step {steps + 1}: {details}")
         scaler.scale(losses["loss"]).backward()
         if gradient_clip > 0:
             scaler.unscale_(optimizer)

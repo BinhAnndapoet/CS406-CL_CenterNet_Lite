@@ -6,12 +6,17 @@ from torch import nn
 
 
 def modified_focal_loss(logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
-    predictions = logits.sigmoid().clamp(1e-4, 1.0 - 1e-4)
-    positive = targets.eq(1.0).float()
-    negative = targets.lt(1.0).float()
+    # Keep this loss in FP32 even when the model forward pass uses autocast.
+    # In FP16, 1 - 1e-4 can round to exactly 1, making log(1 - p) = -inf.
+    logits = logits.float()
+    targets = targets.float()
+    predictions = logits.sigmoid()
+    positive = targets.eq(1.0)
+    negative = targets.lt(1.0)
     negative_weights = torch.pow(1.0 - targets, 4.0)
-    positive_loss = torch.log(predictions) * torch.pow(1.0 - predictions, 2.0) * positive
-    negative_loss = torch.log(1.0 - predictions) * torch.pow(predictions, 2.0) * negative_weights * negative
+    # log-sigmoid forms are numerically stable for very positive/negative logits.
+    positive_loss = functional.logsigmoid(logits) * torch.pow(1.0 - predictions, 2.0) * positive
+    negative_loss = functional.logsigmoid(-logits) * torch.pow(predictions, 2.0) * negative_weights * negative
     positive_count = positive.sum()
     if positive_count > 0:
         return -(positive_loss.sum() + negative_loss.sum()) / positive_count
