@@ -155,10 +155,11 @@ def compute_metrics(
     precision = tp / max(tp + fp, 1)
     recall = tp / max(tp + fn, 1)
     detection_f1 = 2 * precision * recall / max(precision + recall, 1e-12)
+    map40_75 = float(np.mean(list(ap_values.values()))) if ap_values else ap50
     result = {
         "rsna_score": rsna_style_score(predictions, targets, rsna_iou_thresholds, score_threshold),
         "ap50": ap50,
-        "map50_95": float(np.mean(list(ap_values.values()))) if ap_values else ap50,
+        "map40_75": map40_75,
         "detection_precision_50": precision,
         "detection_recall_50": recall,
         "detection_f1_50": detection_f1,
