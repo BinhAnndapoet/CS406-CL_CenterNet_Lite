@@ -32,6 +32,7 @@ def main() -> None:
     parser.add_argument("--input-size", type=int, default=384, help="Coordinate size used in predictions.csv")
     parser.add_argument("--output-dir", default="results/failure_analysis")
     parser.add_argument("--max-images", type=int, default=100)
+    parser.add_argument("--all-images", action="store_true", help="Render overlays for correct as well as failed cases")
     args = parser.parse_args()
 
     output_dir = Path(args.output_dir)
@@ -81,7 +82,8 @@ def main() -> None:
                 "max_score": float(predicted_scores.max()) if len(predicted_scores) else 0.0,
             }
         )
-        if category != "correct" and rendered < args.max_images:
+        within_limit = args.max_images <= 0 or rendered < args.max_images
+        if (args.all_images or category != "correct") and within_limit:
             canvas = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
             for box in target_boxes:
                 draw_box(canvas, box, (40, 200, 40), "GT")
